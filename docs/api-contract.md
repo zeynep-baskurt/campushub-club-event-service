@@ -78,15 +78,15 @@ Kulübün etkinlikleri (`EventResponse` listesi). Örn. "Robotik Kulübü'nün e
   "description": "Başlangıç seviyesinde Python ve yapay zeka uygulamaları.",
   "startTime": "2026-12-10T10:00:00",
   "capacity": 100,
-  "category": "TECHNOLOGY",
+  "categories": ["TECHNOLOGY", "CAREER"],
   "categoryConfidence": 0.94,
   "createdAt": "2026-11-21T19:28:51"
 }
 ```
-`category` AI Service tarafından belirlenir (aşağıya bakın).
+`categories` AI Service tarafından belirlenir ve her zaman bir **liste**dir (en az bir eleman; AI'ya ulaşılamazsa `["OTHER"]`). Aşağıya bakın.
 
 ### `GET /events` → 200
-Query parametreleri (opsiyonel): `clubId`, `category`. `startTime`'a göre sıralı döner.
+Query parametreleri (opsiyonel): `clubId`, `category`. `category` verilirse, kategorilerinden **herhangi biri** eşleşen etkinlikler döner. `startTime`'a göre sıralı döner.
 
 ### `GET /events/{id}` → 200 / 404
 **Registration Service (Grup 4)** kayıttan önce bunu çağırır:
@@ -103,20 +103,23 @@ Query parametreleri (opsiyonel): `clubId`, `category`. `startTime`'a göre sıra
 ```json
 // istek
 { "text": "Python ile Yapay Zeka Atölyesi. Başlangıç seviyesinde Python ve yapay zeka uygulamaları." }
-// beklenen cevap
-{ "category": "TECHNOLOGY", "confidence": 0.91 }
+// beklenen cevap (kategoriler liste olarak)
+{ "categories": ["TECHNOLOGY", "CAREER"], "confidence": 0.91 }
 ```
+Uyumluluk için şu biçimler de kabul edilir: `{"category": ["TECHNOLOGY", "CAREER"]}`,
+`{"categories": [{"category": "TECHNOLOGY", "confidence": 0.91}]}` ve eski tek değerli `{"category": "TECHNOLOGY"}`.
+Listedeki bilinmeyen kategoriler atlanır, tekrarlar tek sayılır; sıra korunur.
 Kabul edilen kategoriler: `TECHNOLOGY`, `SPORT`, `ART`, `CAREER`, `SOCIAL`, `OTHER` (büyük/küçük harf fark etmez).
 
 **AI çalışmazsa ne olur?** Etkinlik oluşturma **engellenmez**. Aşağıdaki durumların hepsinde etkinlik
-`category: "OTHER"`, `categoryConfidence: null` ile kaydedilir ve `201` döner:
+`categories: ["OTHER"]`, `categoryConfidence: null` ile kaydedilir ve `201` döner:
 
 | Durum | Davranış |
 |---|---|
 | AI servisi kapalı / bağlantı reddedildi | fallback `OTHER` |
-| `AI_TIMEOUT_SECONDS` (varsayılan 3 sn) içinde cevap yok | fallback `OTHER` |
+| `AI_TIMEOUT_SECONDS` (varsayılan 5 sn) içinde cevap yok | fallback `OTHER` |
 | AI `4xx`/`5xx` döndü | fallback `OTHER` |
-| JSON değil / bilinmeyen kategori | fallback `OTHER` |
+| JSON değil / liste boş / listedeki hiçbir kategori tanınmıyor | fallback `OTHER` |
 | `confidence` 0–1 dışında | kategori korunur, `categoryConfidence: null` |
 | `AI_ENABLED=false` | AI hiç çağrılmaz, `OTHER` |
 
