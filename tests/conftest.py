@@ -23,7 +23,7 @@ class FakeAIClient:
     base_url = "http://fake-ai"
 
     def __init__(self):
-        self.result = ClassificationResult(category="TECHNOLOGY", confidence=0.91, source="ai")
+        self.result = ClassificationResult(categories=("TECHNOLOGY", "CAREER"), confidence=0.91, source="ai")
         self.calls: list[str] = []
 
     async def classify(self, text):

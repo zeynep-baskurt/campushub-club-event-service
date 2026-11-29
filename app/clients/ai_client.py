@@ -3,7 +3,16 @@
 Sozlesme (proje dokumani Bolum 13):
     POST {AI_SERVICE_URL}/ai/classify
     Input : {"text": "..."}
-    Output: {"category": "TECHNOLOGY", "confidence": 0.91}
+    Output: {"predictions": [
+                {"category": "TECHNOLOGY", "confidence": 0.91},
+                {"category": "CAREER", "confidence": 0.84}
+            ]}
+
+AI servisi kategorileri LISTE olarak dondurur (Grup 5 ile kararlastirilan bicim).
+Uyumluluk icin su bicimler de kabul edilir:
+    {"categories": ["TECHNOLOGY", "CAREER"], "confidence": 0.91}
+    {"category": ["TECHNOLOGY", "CAREER"]}
+    {"category": "TECHNOLOGY", "confidence": 0.91}   (eski tek kategori bicimi)
 
 Dayaniklilik (Bolum 37-38): AI servisi kapaliysa, timeout olursa veya bozuk cevap
 donerse etkinlik olusturma ENGELLENMEZ. Kategori "OTHER" olarak kaydedilir ve
@@ -22,21 +31,22 @@ FALLBACK_CATEGORY = "OTHER"
 
 @dataclass(frozen=True)
 class ClassificationResult:
-    category: str
+    # AI'nin dondurdugu sirayla, tekrarsiz, gecerli kategoriler (en az bir eleman)
+    categories: tuple[str, ...]
     confidence: float | None
     # "ai" -> AI servisi cevap verdi, "fallback" -> AI'ya ulasilamadi / gecersiz cevap
     source: str
 
     @classmethod
     def fallback(cls) -> "ClassificationResult":
-        return cls(category=FALLBACK_CATEGORY, confidence=None, source="fallback")
+        return cls(categories=(FALLBACK_CATEGORY,), confidence=None, source="fallback")
 
 
 class AIClient:
     def __init__(
         self,
         base_url: str,
-        timeout_seconds: float = 3.0,
+        timeout_seconds: float = 5.0,
         enabled: bool = True,
         transport: httpx.AsyncBaseTransport | None = None,
     ):
@@ -81,12 +91,33 @@ class AIClient:
             logger.warning("AI service returned unexpected body: %r", data)
             return ClassificationResult.fallback()
 
-        category = str(data.get("category", "")).strip().upper()
-        if category not in CATEGORIES:
-            logger.warning("AI service returned unknown category %r", data.get("category"))
+        raw = data.get("predictions", data.get("categories", data.get("category")))
+        if isinstance(raw, (str, dict)):
+            raw = [raw]
+        if not isinstance(raw, list):
+            logger.warning("AI service returned no category list: %r", data)
             return ClassificationResult.fallback()
 
-        confidence = data.get("confidence")
+        categories: list[str] = []
+        item_confidence = None
+        for item in raw:
+            if isinstance(item, dict):
+                name = item.get("category") or item.get("name") or item.get("label")
+                if item_confidence is None:
+                    item_confidence = item.get("confidence")
+            else:
+                name = item
+            name = str(name or "").strip().upper()
+            if name not in CATEGORIES:
+                logger.warning("AI service returned unknown category %r", item)
+                continue
+            if name not in categories:
+                categories.append(name)
+
+        if not categories:
+            return ClassificationResult.fallback()
+
+        confidence = data.get("confidence", item_confidence)
         try:
             confidence = float(confidence) if confidence is not None else None
         except (TypeError, ValueError):
@@ -94,7 +125,7 @@ class AIClient:
         if confidence is not None and not 0.0 <= confidence <= 1.0:
             confidence = None
 
-        return ClassificationResult(category=category, confidence=confidence, source="ai")
+        return ClassificationResult(categories=tuple(categories), confidence=confidence, source="ai")
 
     async def check_health(self) -> tuple[str, str | None]:
         """AI servisinin /health endpoint'ini yoklar. ("UP"|"DOWN", detay) doner."""
