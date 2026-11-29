@@ -103,12 +103,18 @@ Query parametreleri (opsiyonel): `clubId`, `category`. `category` verilirse, kat
 ```json
 // istek
 { "text": "Python ile Yapay Zeka Atölyesi. Başlangıç seviyesinde Python ve yapay zeka uygulamaları." }
-// beklenen cevap (kategoriler liste olarak)
-{ "categories": ["TECHNOLOGY", "CAREER"], "confidence": 0.91 }
+// cevap (Grup 5 ile kararlaştırılan biçim, kategoriler liste olarak)
+{
+  "predictions": [
+    { "category": "TECHNOLOGY", "confidence": 0.91 },
+    { "category": "CAREER", "confidence": 0.84 }
+  ]
+}
 ```
-Uyumluluk için şu biçimler de kabul edilir: `{"category": ["TECHNOLOGY", "CAREER"]}`,
-`{"categories": [{"category": "TECHNOLOGY", "confidence": 0.91}]}` ve eski tek değerli `{"category": "TECHNOLOGY"}`.
-Listedeki bilinmeyen kategoriler atlanır, tekrarlar tek sayılır; sıra korunur.
+Etkinliğin `categories` alanı `predictions` sırasıyla doldurulur (`["TECHNOLOGY", "CAREER"]`);
+`categoryConfidence` ilk tahminin `confidence` değeridir.
+Listedeki bilinmeyen kategoriler atlanır, tekrarlar tek sayılır.
+Uyumluluk için `{"categories": [...], "confidence": 0.91}` ve eski tek değerli `{"category": "TECHNOLOGY"}` de kabul edilir.
 Kabul edilen kategoriler: `TECHNOLOGY`, `SPORT`, `ART`, `CAREER`, `SOCIAL`, `OTHER` (büyük/küçük harf fark etmez).
 
 **AI çalışmazsa ne olur?** Etkinlik oluşturma **engellenmez**. Aşağıdaki durumların hepsinde etkinlik

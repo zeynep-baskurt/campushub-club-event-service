@@ -20,12 +20,27 @@ def test_success_sends_contract_request():
     def handler(request: httpx.Request):
         seen["path"] = request.url.path
         seen["body"] = request.read().decode()
-        return httpx.Response(200, json={"categories": ["TECHNOLOGY", "CAREER"], "confidence": 0.94})
+        # Grup 5'in gonderdigi gercek cevap bicimi
+        return httpx.Response(200, json={"predictions": [
+            {"category": "TECHNOLOGY", "confidence": 0.91},
+            {"category": "CAREER", "confidence": 0.84},
+        ]})
 
     result = classify(make_client(handler))
-    assert (result.categories, result.confidence, result.source) == (("TECHNOLOGY", "CAREER"), 0.94, "ai")
+    assert (result.categories, result.confidence, result.source) == (("TECHNOLOGY", "CAREER"), 0.91, "ai")
     assert seen["path"] == "/ai/classify"
     assert '"text"' in seen["body"]
+
+
+def test_plain_categories_list_is_accepted():
+    body = {"categories": ["TECHNOLOGY", "CAREER"], "confidence": 0.94}
+    result = classify(make_client(lambda r: httpx.Response(200, json=body)))
+    assert (result.categories, result.confidence) == (("TECHNOLOGY", "CAREER"), 0.94)
+
+
+def test_empty_predictions_falls_back():
+    result = classify(make_client(lambda r: httpx.Response(200, json={"predictions": []})))
+    assert result.source == "fallback"
 
 
 def test_lowercase_category_is_normalized():

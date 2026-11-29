@@ -3,12 +3,16 @@
 Sozlesme (proje dokumani Bolum 13):
     POST {AI_SERVICE_URL}/ai/classify
     Input : {"text": "..."}
-    Output: {"categories": ["TECHNOLOGY", "CAREER"], "confidence": 0.91}
+    Output: {"predictions": [
+                {"category": "TECHNOLOGY", "confidence": 0.91},
+                {"category": "CAREER", "confidence": 0.84}
+            ]}
 
-AI servisi kategorileri LISTE olarak dondurur. Uyumluluk icin su bicimler de kabul edilir:
+AI servisi kategorileri LISTE olarak dondurur (Grup 5 ile kararlastirilan bicim).
+Uyumluluk icin su bicimler de kabul edilir:
+    {"categories": ["TECHNOLOGY", "CAREER"], "confidence": 0.91}
     {"category": ["TECHNOLOGY", "CAREER"]}
-    {"categories": [{"category": "TECHNOLOGY", "confidence": 0.91}, ...]}
-    {"category": "TECHNOLOGY"}            (eski tek kategori bicimi)
+    {"category": "TECHNOLOGY", "confidence": 0.91}   (eski tek kategori bicimi)
 
 Dayaniklilik (Bolum 37-38): AI servisi kapaliysa, timeout olursa veya bozuk cevap
 donerse etkinlik olusturma ENGELLENMEZ. Kategori "OTHER" olarak kaydedilir ve
@@ -87,7 +91,7 @@ class AIClient:
             logger.warning("AI service returned unexpected body: %r", data)
             return ClassificationResult.fallback()
 
-        raw = data.get("categories", data.get("category"))
+        raw = data.get("predictions", data.get("categories", data.get("category")))
         if isinstance(raw, (str, dict)):
             raw = [raw]
         if not isinstance(raw, list):
