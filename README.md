@@ -47,7 +47,7 @@ Testler gercek AI servisine ihtiyac duymaz; AI sahte bir client ile taklit edili
 | `APP_PORT` | `8003` | Servis portu |
 | `DATABASE_URL` | `sqlite:///./campushub_events.db` | Veritabani baglantisi |
 | `AI_SERVICE_URL` | `http://ai-service:8005` | AI Inference Service adresi |
-| `AI_TIMEOUT_SECONDS` | `3` | AI cagrisi icin zaman asimi |
+| `AI_TIMEOUT_SECONDS` | `5` | AI cagrisi icin zaman asimi |
 | `AI_ENABLED` | `true` | `false` ise AI hic cagrilmaz |
 | `CORS_ORIGINS` | `*` | Izin verilen origin'ler (virgulle) |
 

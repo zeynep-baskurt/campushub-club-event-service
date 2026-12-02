@@ -49,10 +49,10 @@ class EventService:
         result = await ai_client.classify(EventService.build_classification_text(event_data))
         logger.info(
             "Event '%s' classified as %s (confidence=%s, source=%s)",
-            event_data.title, result.category, result.confidence, result.source,
+            event_data.title, list(result.categories), result.confidence, result.source,
         )
         return EventRepository.create_event(
-            db, event_data, category=result.category, category_confidence=result.confidence
+            db, event_data, categories=result.categories, category_confidence=result.confidence
         )
 
     @staticmethod

@@ -13,7 +13,7 @@ class Settings(BaseSettings):
 
     # Grup 5 - AI Inference Service
     ai_service_url: str = "http://ai-service:8005"
-    ai_timeout_seconds: float = 3.0
+    ai_timeout_seconds: float = 5.0
     ai_enabled: bool = True
 
     # Gateway / web arayuzu icin izin verilen origin'ler (virgulle ayrilmis)
