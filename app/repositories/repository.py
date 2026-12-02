@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from app.models.models import Club, Event, ClubMembership, EventRegistration
+from app.models.models import Club, Event, EventCategory, ClubMembership, EventRegistration
 from app.schemas.schemas import (
     ClubCreate,
     EventCreate,
@@ -47,7 +47,7 @@ class EventRepository:
     def create_event(
         db: Session,
         event_data: EventCreate,
-        category: str = "OTHER",
+        categories: list[str] | tuple[str, ...] = ("OTHER",),
         category_confidence: float | None = None,
     ) -> Event:
         db_event = Event(
@@ -56,8 +56,10 @@ class EventRepository:
             description=event_data.description,
             start_time=event_data.start_time,
             capacity=event_data.capacity,
-            category=category,
             category_confidence=category_confidence,
+            category_links=[
+                EventCategory(category=name, position=i) for i, name in enumerate(categories)
+            ],
         )
         db.add(db_event)
         db.commit()
@@ -78,7 +80,7 @@ class EventRepository:
     ) -> list[Event]:
         query = db.query(Event)
         if category:
-            query = query.filter(Event.category == category)
+            query = query.filter(Event.category_links.any(EventCategory.category == category))
         if club_id is not None:
             query = query.filter(Event.club_id == club_id)
         return query.order_by(Event.start_time, Event.id).offset(skip).limit(limit).all()

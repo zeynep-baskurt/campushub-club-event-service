@@ -21,7 +21,7 @@ def test_create_event_is_classified_by_ai(client, club, fake_ai):
     assert body["title"] == EVENT["title"]
     assert body["capacity"] == 100
     # AI entegrasyonu
-    assert body["category"] == "TECHNOLOGY"
+    assert body["categories"] == ["TECHNOLOGY", "CAREER"]
     assert body["categoryConfidence"] == 0.91
     assert body["clubName"] == club["name"]
     # AI'ya baslik + aciklama gonderildi
@@ -32,7 +32,7 @@ def test_event_is_still_created_when_ai_is_down(client, club, fake_ai):
     fake_ai.result = ClassificationResult.fallback()
     resp = _create(client, club["id"])
     assert resp.status_code == 201
-    assert resp.json()["category"] == "OTHER"
+    assert resp.json()["categories"] == ["OTHER"]
     assert resp.json()["categoryConfidence"] is None
 
 
@@ -56,6 +56,7 @@ def test_get_event_for_registration_service(client, club):
     resp = client.get(f"/events/{event_id}")
     assert resp.status_code == 200
     body = resp.json()
+    assert body["categories"] == ["TECHNOLOGY", "CAREER"]
     assert body["id"] == event_id
     assert body["title"] == EVENT["title"]
     assert body["capacity"] == 100
@@ -70,14 +71,17 @@ def test_get_missing_event_returns_contract_error(client):
 def test_list_events_filters(client, club, fake_ai):
     other = client.post("/clubs", json={"name": "Robotik Kulübü"}).json()
     _create(client, club["id"])
-    fake_ai.result = ClassificationResult(category="SPORT", confidence=0.8, source="ai")
+    fake_ai.result = ClassificationResult(categories=("SPORT",), confidence=0.8, source="ai")
     _create(client, other["id"], title="Robot Yarışması")
 
     assert len(client.get("/events").json()) == 2
     robotik = client.get(f"/clubs/{other['id']}/events").json()
     assert [e["title"] for e in robotik] == ["Robot Yarışması"]
     assert [e["title"] for e in client.get(f"/events?clubId={other['id']}").json()] == ["Robot Yarışması"]
-    assert [e["category"] for e in client.get("/events?category=technology").json()] == ["TECHNOLOGY"]
+    # Etkinlik kategorilerinden herhangi biri eslesirse listelenir
+    assert [e["title"] for e in client.get("/events?category=career").json()] == [EVENT["title"]]
+    assert [e["title"] for e in client.get("/events?category=SPORT").json()] == ["Robot Yarışması"]
+    assert client.get("/events?category=ART").json() == []
 
 
 def test_list_events_bad_category_and_missing_club(client):

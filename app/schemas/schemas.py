@@ -63,7 +63,7 @@ class EventResponse(BaseModel):
     description: Optional[str] = None
     start_time: str = Field(..., serialization_alias="startTime")
     capacity: int
-    category: str
+    categories: list[str]
     category_confidence: Optional[float] = Field(None, serialization_alias="categoryConfidence")
     created_at: Optional[datetime] = Field(None, serialization_alias="createdAt")
 
