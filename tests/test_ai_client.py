@@ -74,6 +74,28 @@ def test_empty_list_falls_back():
     assert (result.categories, result.source) == (("OTHER",), "fallback")
 
 
+def test_other_is_dropped_when_real_category_exists():
+    body = {"predictions": [
+        {"category": "OTHER", "confidence": 0.4},
+        {"category": "TECHNOLOGY", "confidence": 0.9},
+        {"category": "CAREER", "confidence": 0.7},
+    ]}
+    result = classify(make_client(lambda r: httpx.Response(200, json=body)))
+    # OTHER atilir, confidence ilk gercek kategoriden gelir
+    assert (result.categories, result.confidence, result.source) == (("TECHNOLOGY", "CAREER"), 0.9, "ai")
+
+
+def test_other_alone_is_kept():
+    body = {"predictions": [{"category": "OTHER", "confidence": 0.6}]}
+    result = classify(make_client(lambda r: httpx.Response(200, json=body)))
+    assert (result.categories, result.confidence, result.source) == (("OTHER",), 0.6, "ai")
+
+
+def test_other_with_unknown_category_stays_alone():
+    body = {"categories": ["FOOD", "OTHER"]}
+    assert classify(make_client(lambda r: httpx.Response(200, json=body))).categories == ("OTHER",)
+
+
 def test_default_timeout_is_five_seconds():
     assert AIClient("http://ai-service.test").timeout.read == 5.0
 
