@@ -99,12 +99,12 @@ class AIClient:
             return ClassificationResult.fallback()
 
         categories: list[str] = []
-        item_confidence = None
+        item_confidences: dict[str, object] = {}
         for item in raw:
+            item_confidence = None
             if isinstance(item, dict):
                 name = item.get("category") or item.get("name") or item.get("label")
-                if item_confidence is None:
-                    item_confidence = item.get("confidence")
+                item_confidence = item.get("confidence")
             else:
                 name = item
             name = str(name or "").strip().upper()
@@ -113,11 +113,17 @@ class AIClient:
                 continue
             if name not in categories:
                 categories.append(name)
+                item_confidences[name] = item_confidence
 
         if not categories:
             return ClassificationResult.fallback()
 
-        confidence = data.get("confidence", item_confidence)
+        # OTHER "hicbir kategoriye uymuyor" demektir; baska bir kategoriyle birlikte olamaz.
+        # Gercek bir kategori varsa OTHER atilir, yoksa sonuc tek basina ["OTHER"] olur.
+        if len(categories) > 1 and FALLBACK_CATEGORY in categories:
+            categories.remove(FALLBACK_CATEGORY)
+
+        confidence = data.get("confidence", item_confidences.get(categories[0]))
         try:
             confidence = float(confidence) if confidence is not None else None
         except (TypeError, ValueError):

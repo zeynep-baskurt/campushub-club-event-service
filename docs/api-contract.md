@@ -117,6 +117,10 @@ Listedeki bilinmeyen kategoriler atlanır, tekrarlar tek sayılır.
 Uyumluluk için `{"categories": [...], "confidence": 0.91}` ve eski tek değerli `{"category": "TECHNOLOGY"}` de kabul edilir.
 Kabul edilen kategoriler: `TECHNOLOGY`, `SPORT`, `ART`, `CAREER`, `SOCIAL`, `OTHER` (büyük/küçük harf fark etmez).
 
+**`OTHER` kuralı:** `OTHER` başka bir kategoriyle birlikte bulunamaz. AI listede `OTHER` ile birlikte
+gerçek bir kategori döndürürse `OTHER` atılır (ör. `["TECHNOLOGY", "OTHER"]` → `["TECHNOLOGY"]`).
+Sadece `OTHER` dönerse sonuç tek başına `["OTHER"]` olur.
+
 **AI çalışmazsa ne olur?** Etkinlik oluşturma **engellenmez**. Aşağıdaki durumların hepsinde etkinlik
 `categories: ["OTHER"]`, `categoryConfidence: null` ile kaydedilir ve `201` döner:
 
