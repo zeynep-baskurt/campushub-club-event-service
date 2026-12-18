@@ -47,6 +47,10 @@ Testler gercek AI servisine ihtiyac duymaz; AI sahte bir client ile taklit edili
 | `APP_PORT` | `8003` | Servis portu |
 | `DATABASE_URL` | `sqlite:///./campushub_events.db` | Veritabani baglantisi |
 | `AI_SERVICE_URL` | `http://ai-service:8005` | AI Inference Service adresi |
+| `DB_POOL_SIZE` | `20` | Veritabani baglanti havuzu boyutu |
+| `DB_MAX_OVERFLOW` | `20` | Havuz doluyken acilabilecek ek baglanti |
+| `DB_POOL_TIMEOUT` | `10` | Havuzdan baglanti bekleme suresi (sn) |
+| `UVICORN_WORKERS` | `4` | Docker'da uvicorn surec sayisi |
 | `AI_TIMEOUT_SECONDS` | `5` | AI cagrisi icin zaman asimi |
 | `AI_ENABLED` | `true` | `false` ise AI hic cagrilmaz |
 | `CORS_ORIGINS` | `*` | Izin verilen origin'ler (virgulle) |

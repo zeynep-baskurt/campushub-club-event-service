@@ -87,3 +87,25 @@ def test_list_events_filters(client, club, fake_ai):
 def test_list_events_bad_category_and_missing_club(client):
     assert client.get("/events?category=FOOD").json()["error"] == "INVALID_CATEGORY"
     assert client.get("/clubs/999/events").status_code == 404
+
+
+def test_list_events_query_count_does_not_grow_with_events(client, club, db_session):
+    """Her etkinlik icin ayri sorgu atilmamali (yuk altinda zaman asimina yol aciyordu)."""
+    from sqlalchemy import event as sa_event
+
+    other = client.post("/clubs", json={"name": "Robotik Kulübü"}).json()
+    for i in range(10):
+        _create(client, club["id"] if i % 2 else other["id"], title=f"Etkinlik {i}")
+
+    queries = []
+    listener = lambda *a: queries.append(1)
+    sa_event.listen(db_session.bind, "before_cursor_execute", listener)
+    try:
+        db_session.expire_all()
+        body = client.get("/events").json()
+    finally:
+        sa_event.remove(db_session.bind, "before_cursor_execute", listener)
+
+    assert len(body) == 10
+    assert all(e["clubName"] and e["categories"] for e in body)
+    assert len(queries) <= 3

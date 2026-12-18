@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 from app.models.models import Club, Event, EventCategory, ClubMembership, EventRegistration
 from app.schemas.schemas import (
     ClubCreate,
@@ -6,6 +6,11 @@ from app.schemas.schemas import (
     ClubMembershipCreate,
     EventRegistrationCreate,
 )
+
+
+# Etkinlik donerken kulup adi ve kategoriler de lazim. Bunlari tek tek (her etkinlik
+# icin ayri sorgu) yuklemek 100 etkinlikte 111 sorguya cikiyordu; burada toplu yuklenir.
+EVENT_LOAD_OPTIONS = (joinedload(Event.club), selectinload(Event.category_links))
 
 
 class ClubRepository:
@@ -68,7 +73,7 @@ class EventRepository:
 
     @staticmethod
     def get_event_by_id(db: Session, event_id: int) -> Event | None:
-        return db.query(Event).filter(Event.id == event_id).first()
+        return db.query(Event).options(*EVENT_LOAD_OPTIONS).filter(Event.id == event_id).first()
 
     @staticmethod
     def get_all_events(
@@ -78,7 +83,7 @@ class EventRepository:
         skip: int = 0,
         limit: int = 100,
     ) -> list[Event]:
-        query = db.query(Event)
+        query = db.query(Event).options(*EVENT_LOAD_OPTIONS)
         if category:
             query = query.filter(Event.category_links.any(EventCategory.category == category))
         if club_id is not None:
@@ -87,7 +92,7 @@ class EventRepository:
 
     @staticmethod
     def get_events_by_club(db: Session, club_id: int) -> list[Event]:
-        return db.query(Event).filter(Event.club_id == club_id).all()
+        return db.query(Event).options(*EVENT_LOAD_OPTIONS).filter(Event.club_id == club_id).all()
 
     @staticmethod
     def delete_event(db: Session, event_id: int) -> bool:
